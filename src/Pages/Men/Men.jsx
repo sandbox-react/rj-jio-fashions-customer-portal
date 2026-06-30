@@ -344,10 +344,7 @@ export default function Men() {
     const addWishlist = async (productId) => {
         const token = localStorage.getItem("token");
 
-        console.log("Token:", token);
-
         if (!token || token === "null" || token === "undefined") {
-            // Redirect to login page
             navigate("/login");
             return;
         }
@@ -357,28 +354,42 @@ export default function Men() {
                 product_id: productId,
             });
 
-            setWishlist((prev) =>
-                prev.includes(productId)
-                    ? prev.filter((id) => id !== productId)
-                    : [...prev, productId]
-            );
+            // Token is invalid or expired
+            if (
+                response?.success === false &&
+                response?.message === "Invalid or expired token"
+            ) {
+                localStorage.removeItem("token");
+                navigate("/login");
+                return;
+            }
 
-            setSnackbarMessage(
-                response?.message || "Added to wishlist successfully"
-            );
-            setSnackbarOpen(true);
+            if (response?.success) {
+                setWishlist((prev) =>
+                    prev.includes(productId)
+                        ? prev.filter((id) => id !== productId)
+                        : [...prev, productId]
+                );
 
+                setSnackbarMessage(
+                    response?.message || "Added to wishlist successfully"
+                );
+                setSnackbarOpen(true);
+            } else {
+                setSnackbarMessage(response?.message || "Something went wrong");
+                setSnackbarOpen(true);
+            }
         } catch (error) {
             console.error(error);
 
-            setSnackbarMessage("Please Login First");
-            setSnackbarOpen(true);
-
-            // If API returns 401 Unauthorized, redirect to login
-            if (error?.response?.status === 401) {
+          
                 localStorage.removeItem("token");
                 navigate("/login");
-            }
+                
+            
+
+            setSnackbarMessage("Something went wrong");
+            setSnackbarOpen(true);
         }
     };
 
